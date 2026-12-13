@@ -1,0 +1,51 @@
+# noinspection ALL
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Apache-2.0"
+issueTrackerURL="https://github.com/normiklabs/Descriptive/issues"
+
+# noinspection ALL
+[[mods]]
+# noinspection ALL
+modId="descriptive"
+version="${version}"
+displayName="Descriptive"
+displayURL="https://modrinth.com/mod/descriptive"
+# noinspection ALL
+logoFile="assets/descriptive/icon_blur.png"
+authors="DevKnochen"
+description='''
+Customize your in-game name with (basically) no limits!
+'''
+
+# noinspection ALL
+[[mixins]]
+# noinspection ALL
+config="descriptive.mixins.json"
+
+# noinspection ALL
+[[dependencies.descriptive]]
+# noinspection ALL
+modId="neoforge"
+type="required"
+versionRange="[${neoforge_version},)"
+ordering="NONE"
+side="BOTH"
+
+# noinspection ALL
+[[dependencies.descriptive]]
+# noinspection ALL
+modId="minecraft"
+type="required"
+versionRange="[${minecraft_version},)"
+ordering="NONE"
+side="BOTH"
+
+# noinspection ALL
+[[dependencies.descriptive]]
+# noinspection ALL
+modId="echosync"
+type="optional"
+versionRange="[1.0.0,)"
+ordering="NONE"
+side="BOTH"

@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+@SuppressWarnings("unused")
 public class DescriptiveServer extends JavaPlugin implements Listener {
 
     private final Map<UUID, DescriptivePayload> cache = new ConcurrentHashMap<>();
@@ -34,7 +35,7 @@ public class DescriptiveServer extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        config = new ServerConfig(getDataFolder().toPath().resolve("descriptive-server.json"), getLogger());
+        config = new ServerConfig(getDataFolder().toPath().resolve("descriptive-server.toml"), getLogger());
         config.load();
 
         getServer().getMessenger().registerIncomingPluginChannel(this, DescriptivePayload.CHANNEL,

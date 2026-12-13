@@ -1,6 +1,6 @@
 name: Descriptive
 author: DevKnochen
 description: Customize your in-game name with (basically) no limits!
-version: '1.3.0'
+version: '${version}'
 api-version: '26.3'
 main: org.normik.descriptiveserver.DescriptiveServer
