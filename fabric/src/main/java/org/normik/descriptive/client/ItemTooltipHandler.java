@@ -16,39 +16,20 @@
 
 package org.normik.descriptive.client;
 
-import org.normik.descriptive.client.animation.PlayerAnimationContext;
-import org.normik.descriptive.common.util.NameBuilder;
-import org.normik.descriptive.common.util.TextReplacer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.network.chat.Component;
+import org.normik.descriptive.common.util.PlayerNameReplacer;
 
-import java.util.List;
 import java.util.ListIterator;
 
 public class ItemTooltipHandler {
 
     public static void register() {
         ItemTooltipCallback.EVENT.register((_, _, _, lines) -> {
-            Minecraft client = Minecraft.getInstance();
-            if (client.level == null) return;
-            List<AbstractClientPlayer> players = client.level.players();
-            if (players.isEmpty()) return;
             ListIterator<Component> it = lines.listIterator();
             while (it.hasNext()) {
                 Component line = it.next();
-                if (line == null) continue;
-                String lineStr = line.getString();
-                Component result = line;
-                for (AbstractClientPlayer player : players) {
-                    String name = player.getName().getString();
-                    if (lineStr.contains(name)) {
-                        PlayerAnimationContext.setCurrentPlayer(player.getUUID());
-                        result = TextReplacer.replaceText(result, name,
-                                NameBuilder.buildCustomName(player.getUUID(), name));
-                    }
-                }
+                Component result = PlayerNameReplacer.replaceInComponent(line);
                 if (result != line) it.set(result);
             }
         });
