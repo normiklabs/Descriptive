@@ -13,10 +13,38 @@ base {
 repositories {
 }
 
+loom {
+	runs {
+		client {
+			client()
+			runDirectory = file('run/client1')
+		}
+		client2 {
+			client()
+			displayName = 'Descriptive Client 2'
+			runDirectory = file('run/client2')
+			programArguments.add('--username=Dev2')
+		}
+		server {
+			server()
+			runDirectory = file('run/server')
+		}
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation project(':common')
+}
+
+sourceSets.main.java {
+	srcDir '../common/src/minecraft/java'
+}
+
+sourceSets.main.resources {
+	srcDir '../common/src/minecraft/resources'
 }
 
 processResources {
@@ -32,15 +60,23 @@ tasks.withType(JavaCompile).configureEach {
 
 java {
 	withSourcesJar()
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
 	inputs.property "archivesName", project.base.archivesName
-	from("LICENSE") {
+	from(project(':common').sourceSets.main.output)
+	from(rootProject.file("LICENSE")) {
 		rename { "${it}_${inputs.properties.archivesName}" }
 	}
+}
+
+sourcesJar {
+	from(project(':common').sourceSets.main.allSource)
 }
 
 publishing {
