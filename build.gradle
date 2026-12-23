@@ -1,0 +1,43 @@
+allprojects {
+    group = 'org.normik'
+    version = mod_version
+
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'io.netty') {
+                details.useVersion '4.2.22.Final'
+                details.because 'Fixes known Netty HTTP, buffer, and handler vulnerabilities'
+            } else if (details.requested.group == 'org.apache.logging.log4j') {
+                details.useVersion '2.26.1'
+                details.because 'Fixes CVE-2026-49844 in Log4j API'
+            } else if (details.requested.group == 'org.ow2.asm') {
+                details.useVersion '9.11.1'
+                details.because 'Fixes ASM class rewriting hangs, including CVE-2026-112046'
+            } else if (details.requested.group == 'org.jline') {
+                details.useVersion '3.30.15'
+                details.because 'Fixes CVE-2026-77420 in JLine history pattern handling'
+            } else if (details.requested.group == 'org.apache.commons'
+                    && details.requested.name == 'commons-lang3') {
+                details.useVersion '3.22.0'
+                details.because 'Uses a patched Commons Lang release'
+            } else if (details.requested.group == 'org.codehaus.plexus'
+                    && details.requested.name == 'plexus-utils') {
+                details.useVersion '3.6.2'
+                details.because 'Fixes CVE-2025-67030'
+            }
+        }
+    }
+}
+
+subprojects {
+    plugins.withId('java') {
+        java {
+            toolchain.languageVersion = JavaLanguageVersion.of(25)
+        }
+
+        tasks.withType(Jar).configureEach {
+            from(rootProject.files('LICENSE', 'NOTICE', 'AUTHORS'))
+        }
+    }
+}
+

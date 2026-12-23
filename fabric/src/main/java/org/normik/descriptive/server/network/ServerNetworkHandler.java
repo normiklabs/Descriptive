@@ -16,15 +16,16 @@
 
 package org.normik.descriptive.server.network;
 
-import org.normik.descriptive.Descriptive;
-import org.normik.descriptive.common.network.packet.CustomNameData;
-import org.normik.descriptive.common.network.packet.ServerStatusPayload;
-import org.normik.descriptive.config.DescriptiveServerConfig;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import org.normik.descriptive.Descriptive;
+import org.normik.descriptive.client.network.payload.CustomNamePayload;
+import org.normik.descriptive.client.network.payload.ServerStatusPayload;
+import org.normik.descriptive.common.network.packet.CustomNameData;
+import org.normik.descriptive.config.DescriptiveServerConfig;
 
 import java.util.Map;
 import java.util.UUID;
@@ -45,36 +46,47 @@ public class ServerNetworkHandler {
                 FabricLoader.getInstance().getConfigDir().resolve("descriptive-server.toml"));
         config.load();
 
-        ServerPlayNetworking.registerGlobalReceiver(CustomNameData.TYPE, (payload, context) -> {
+        ServerPlayNetworking.registerGlobalReceiver(CustomNamePayload.TYPE, (payload, context) -> {
             if (!config.isEnabled()) return;
+            CustomNameData data = payload.data();
+            if (data.protocolVersion() != CustomNameData.CURRENT_PROTOCOL_VERSION) return;
+            UUID senderUuid = context.player().getUUID();
+            if (!senderUuid.equals(data.playerUuid())) {
+                Descriptive.LOGGER.warn("[SERVER] Rejected spoofed name packet from {}", context.player().getName().getString());
+                return;
+            }
             MinecraftServer server = context.server();
             server.execute(() -> {
-                serverCache.put(payload.playerUuid(), payload);
+                serverCache.put(senderUuid, data);
                 for (ServerPlayer serverPlayer : server.getPlayerList().getPlayers()) {
-                    if (serverPlayer.getUUID().equals(payload.playerUuid())) continue;
-                    try { ServerPlayNetworking.send(serverPlayer, payload); }
-                    catch (Exception e) { Descriptive.LOGGER.error("[SERVER] Failed to relay packet to player", e); }
+                    if (serverPlayer.getUUID().equals(senderUuid)) continue;
+                    if (!ServerPlayNetworking.canSend(serverPlayer, CustomNamePayload.TYPE)) continue;
+                    try { ServerPlayNetworking.send(serverPlayer, new CustomNamePayload(data)); }
+                    catch (Exception e) { Descriptive.LOGGER.error("[SERVER] Failed to broadcast packet to player", e); }
                 }
             });
         });
 
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+        ServerPlayConnectionEvents.JOIN.register((handler, _, server) -> {
             UUID joiningUuid = handler.player.getUUID();
             server.execute(() -> {
-                try { ServerPlayNetworking.send(handler.player, new ServerStatusPayload(config.isEnabled())); }
-                catch (Exception e) { Descriptive.LOGGER.error("[SERVER] Failed to send status payload on join", e); }
+                if (ServerPlayNetworking.canSend(handler.player, ServerStatusPayload.TYPE)) {
+                    try { ServerPlayNetworking.send(handler.player, new ServerStatusPayload(config.isEnabled())); }
+                    catch (Exception e) { Descriptive.LOGGER.error("[SERVER] Failed to send status payload on join", e); }
+                }
 
                 if (!config.isEnabled()) return;
+                if (!ServerPlayNetworking.canSend(handler.player, CustomNamePayload.TYPE)) return;
 
                 for (Map.Entry<UUID, CustomNameData> entry : serverCache.entrySet()) {
                     if (entry.getKey().equals(joiningUuid)) continue;
-                    try { ServerPlayNetworking.send(handler.player, entry.getValue()); }
+                    try { ServerPlayNetworking.send(handler.player, new CustomNamePayload(entry.getValue())); }
                     catch (Exception e) { Descriptive.LOGGER.error("[SERVER] Failed to send cached name on join", e); }
                 }
             });
         });
 
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, _) ->
                 serverCache.remove(handler.player.getUUID()));
     }
 }

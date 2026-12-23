@@ -10,16 +10,16 @@
   ],
   "license": "Apache-2.0",
   "contact": {
-    "sources": "https://github.com/DevKnochen/Descriptive",
-    "issues": "https://github.com/DevKnochen/Descriptive/issues"
+    "sources": "https://github.com/normiklabs/Descriptive",
+    "issues": "https://github.com/normiklabs/Descriptive/issues"
   },
   "environment": "*",
   "entrypoints": {
     "main": [
-      "org.normik.descriptive.Descriptive"
+      "org.normik.descriptive.FabricEntrypoint"
     ],
     "client": [
-      "org.normik.descriptive.client.DescriptiveClient"
+      "org.normik.descriptive.client.FabricClientEntrypoint"
     ],
     "server": [
       "org.normik.descriptive.server.DescriptiveServer"
@@ -29,9 +29,9 @@
     "descriptive.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.15.0",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
-    "minecraft": "~26.3",
+    "minecraft": "~26.4",
     "java": ">=25"
   }
 }

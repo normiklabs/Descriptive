@@ -26,6 +26,7 @@ import org.normik.descriptive.client.network.ClientNetworkHandler;
 import org.normik.descriptive.client.network.CustomNameCache;
 import org.normik.descriptive.client.network.ServerStatusCache;
 import org.normik.descriptive.common.network.packet.CustomNameData;
+import org.normik.descriptive.client.network.payload.CustomNamePayload;
 import org.normik.descriptive.common.util.NameBuilder;
 import org.normik.descriptive.config.DescriptiveClientConfig;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -35,7 +36,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.Nullable;
 
 @SuppressWarnings("unused")
 public class DescriptiveCommand {
@@ -54,13 +54,15 @@ public class DescriptiveCommand {
         );
     }
 
+    @SuppressWarnings("SameReturnValue")
     private static int openConfig(CommandContext<FabricClientCommandSource> context) {
         Minecraft client = Minecraft.getInstance();
-        @Nullable Screen current = client.gui.screen();
+        Screen current = client.gui.screen();
         client.execute(() -> client.gui.setScreen(new DescriptiveConfigScreen(current)));
         return 1;
     }
 
+    @SuppressWarnings("SameReturnValue")
     private static int debug(CommandContext<FabricClientCommandSource> context) {
         Minecraft client = context.getSource().getClient();
         sendMessage(context, "§6=== Descriptive Debug ===");
@@ -109,8 +111,8 @@ public class DescriptiveCommand {
     private static String getNetworkMode(Minecraft client) {
         if (!ServerStatusCache.isServerAllowsDescriptive()) return "§cREJECTED";
         if (client.isLocalServer() || client.getSingleplayerServer() != null) return "§aDIRECT §7(local)";
-        if (ClientNetworkHandler.isUsingRelay()) return "§eRELAY";
-        return "§aDIRECT";
+        if (ClientNetworkHandler.isUsingDirectNetwork()) return "§aDIRECT";
+        return "§7LOCAL ONLY";
     }
 
     private static int rebroadcast(CommandContext<FabricClientCommandSource> context) {
@@ -143,8 +145,8 @@ public class DescriptiveCommand {
         );
 
         try {
-            if (ClientPlayNetworking.canSend(CustomNameData.TYPE)) {
-                ClientPlayNetworking.send(data);
+            if (ClientPlayNetworking.canSend(CustomNamePayload.TYPE)) {
+                ClientPlayNetworking.send(new CustomNamePayload(data));
                 sendMessage(context, "§a✓ Packet sent successfully!");
             } else {
                 sendMessage(context, "§c✗ Cannot send packet (server doesn't support it)");
@@ -174,7 +176,7 @@ public class DescriptiveCommand {
             sendMessage(context, "§e" + playerName + " §7- Cache: " + (inCache ? "§aYES" : "§cNO"));
 
             PlayerAnimationContext.setCurrentPlayer(playerUuid);
-            Component customName = (Component) NameBuilder.buildCustomName(playerUuid, playerName);
+            Component customName = NameBuilder.buildCustomName(playerUuid, playerName);
             boolean isMarked = AnimatedStyleMarker.shouldAnimate(customName.getStyle());
             sendMessage(context, "  Marked: " + (isMarked ? "§aYES" : "§cNO"));
 
@@ -189,6 +191,7 @@ public class DescriptiveCommand {
         return 1;
     }
 
+    @SuppressWarnings("SameReturnValue")
     private static int help(CommandContext<FabricClientCommandSource> context) {
         sendMessage(context, "§6=== Descriptive Commands ===");
         sendMessage(context, "§e/descriptive config §7- Open settings");

@@ -24,7 +24,7 @@ public class DescriptiveServer implements DedicatedServerModInitializer {
 
     @Override
     public void onInitializeServer() {
-        Descriptive.LOGGER.info("Initializing {} Server)", Descriptive.MOD_NAME);
+        Descriptive.LOGGER.info("Initializing {} (Server)", Descriptive.MOD_NAME);
         ServerNetworkHandler.initialize();
         Descriptive.LOGGER.info("{} Server initialized", Descriptive.MOD_NAME);
     }
