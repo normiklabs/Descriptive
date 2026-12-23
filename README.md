@@ -1,4 +1,4 @@
-<div style="text-align: center;">
+<div align="center">
 
  ![Descriptive](https://cdn.modrinth.com/data/cached_images/6e1bad1d4b5c8179be9fac082f91908792218b05.png)
 
@@ -107,7 +107,7 @@ Reach out to us at contact@normik.org
 
 ---
 
-<div style="text-align: center;">
+<div align="center">
 
 *Enjoyed it? A ⭐on GitHub or a ❤️on Modrinth genuinely makes our day.*
 
