@@ -3,6 +3,15 @@
 .vscode/
 *.iml
 
+# Gradle and build output
+.gradle/
+**/build/
+dist/
+out/
+classes/
+run/
+**/run/
+
 # OS
 .DS_Store
 Thumbs.db

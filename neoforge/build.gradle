@@ -1,0 +1,64 @@
+plugins {
+    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+}
+
+base {
+    archivesName = 'descriptive-neoforge'
+}
+
+neoForge {
+    version = project.neoforge_version
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('run/client')
+        }
+        client2 {
+            client()
+            gameDirectory = file('run/client2')
+            programArgument '--username=Dev2'
+        }
+        server {
+            server()
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        descriptive {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    implementation project(':common')
+}
+
+sourceSets.main.java {
+    srcDir '../common/src/minecraft/java'
+}
+
+sourceSets.main.resources {
+    srcDir '../common/src/minecraft/resources'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+def modVersion = project.version
+processResources {
+    inputs.property 'version', modVersion
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: modVersion
+    }
+}
+
+jar {
+    from(project(':common').sourceSets.main.output)
+}

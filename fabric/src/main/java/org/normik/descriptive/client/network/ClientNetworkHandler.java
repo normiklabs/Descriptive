@@ -18,57 +18,76 @@ package org.normik.descriptive.client.network;
 
 import org.normik.descriptive.Descriptive;
 import org.normik.descriptive.client.DescriptiveClient;
-import org.normik.descriptive.client.network.relay.RelayClient;
 import org.normik.descriptive.common.network.packet.CustomNameData;
-import org.normik.descriptive.common.network.packet.ServerStatusPayload;
+import org.normik.descriptive.client.network.payload.CustomNamePayload;
+import org.normik.descriptive.client.network.payload.ServerStatusPayload;
 import org.normik.descriptive.config.DescriptiveClientConfig;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 public class ClientNetworkHandler {
 
-    private static RelayClient relayClient;
-    private static boolean usingRelay = false;
+    private static boolean usingDirectNetwork;
 
     @SuppressWarnings("resource")
     public static void initialize() {
         Descriptive.LOGGER.info("Initializing ClientNetworkHandler");
-        relayClient = new RelayClient();
-
-        ClientPlayNetworking.registerGlobalReceiver(CustomNameData.TYPE, (payload, context) -> {
-            if (payload.protocolVersion() != CustomNameData.CURRENT_PROTOCOL_VERSION) {
+        ClientPlayNetworking.registerGlobalReceiver(CustomNamePayload.TYPE, (payload, context) -> {
+            CustomNameData data = payload.data();
+            if (data.protocolVersion() != CustomNameData.CURRENT_PROTOCOL_VERSION) {
                 Descriptive.LOGGER.warn("Incompatible protocol version: {} (expected {})",
-                        payload.protocolVersion(), CustomNameData.CURRENT_PROTOCOL_VERSION);
+                        data.protocolVersion(), CustomNameData.CURRENT_PROTOCOL_VERSION);
                 return;
             }
             Minecraft client = context.client();
-            if (client.player != null && client.player.getUUID().equals(payload.playerUuid())) return;
-            client.execute(() -> CustomNameCache.put(payload));
+            if (client.player != null && client.player.getUUID().equals(data.playerUuid())) return;
+            client.execute(() -> CustomNameCache.put(data));
         });
 
         ClientPlayNetworking.registerGlobalReceiver(ServerStatusPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     ServerStatusCache.setServerAllowsDescriptive(payload.enabled());
                     if (!payload.enabled()) {
-                        if (context.client().player != null) {
-                            context.client().player.sendSystemMessage(
-                                    Component.literal("§7[Descriptive] §cThis server has disabled custom name display. Only your own name is animated.")
-                            );
-                        }
+                        var player = context.client().player;
+                        if (player != null) player.sendSystemMessage(
+                                Component.literal("§7[Descriptive] §cThis server has disabled custom name display. Only your own name is animated.")
+                        );
+                    } else if (!usingDirectNetwork && hasDirectNetwork(context.client())) {
+                        usingDirectNetwork = true;
+                        broadcastDirect(context.client());
                     }
                 }));
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            Descriptive.LOGGER.info("Client joined server");
-            String serverAddress = handler.getConnection().getRemoteAddress().toString();
-            client.execute(() -> { if (client.player != null) detectModeAndBroadcast(client, serverAddress); });
+        ServerboundPlayChannelEvents.REGISTER.register((_, _, client, channels) -> {
+            if (!channels.contains(CustomNamePayload.TYPE.id())) return;
+            client.execute(() -> {
+                if (client.player == null || usingDirectNetwork) return;
+                usingDirectNetwork = true;
+                Descriptive.LOGGER.info("Detected Descriptive server channel; broadcasting custom name");
+                broadcastDirect(client);
+            });
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        ClientPlayConnectionEvents.JOIN.register((_, _, client) -> {
+            Descriptive.LOGGER.info("Client joined server");
+            client.execute(() -> {
+                if (client.player == null) return;
+                usingDirectNetwork = hasDirectNetwork(client);
+                if (usingDirectNetwork) {
+                    Descriptive.LOGGER.info("Using direct Descriptive networking");
+                    broadcastDirect(client);
+                } else {
+                    Descriptive.LOGGER.info("Server has no Descriptive networking; custom names remain local");
+                }
+            });
+        });
+
+        ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {
             Descriptive.LOGGER.info("Disconnected from server");
-            if (usingRelay) { relayClient.disconnect(); usingRelay = false; }
+            usingDirectNetwork = false;
             CustomNameCache.clear();
             ServerStatusCache.reset();
         });
@@ -76,17 +95,9 @@ public class ClientNetworkHandler {
         Descriptive.LOGGER.info("ClientNetworkHandler initialized");
     }
 
-    private static void detectModeAndBroadcast(Minecraft client, String serverAddress) {
-        if (client.isLocalServer() || client.getSingleplayerServer() != null
-                || ClientPlayNetworking.canSend(CustomNameData.TYPE)) {
-            Descriptive.LOGGER.info("Using DIRECT mode");
-            usingRelay = false;
-            broadcastDirect(client);
-        } else {
-            Descriptive.LOGGER.info("Using RELAY mode");
-            usingRelay = true;
-            connectToRelay(client, serverAddress);
-        }
+    private static boolean hasDirectNetwork(Minecraft client) {
+        return client.isLocalServer() || client.getSingleplayerServer() != null
+                || ClientPlayNetworking.canSend(CustomNamePayload.TYPE);
     }
 
     private static CustomNameData buildCustomNameData(Minecraft client) {
@@ -103,30 +114,15 @@ public class ClientNetworkHandler {
 
     private static void broadcastDirect(Minecraft client) {
         if (client.player == null) return;
-        try { ClientPlayNetworking.send(buildCustomNameData(client)); }
+        try { ClientPlayNetworking.send(new CustomNamePayload(buildCustomNameData(client))); }
         catch (Exception e) { Descriptive.LOGGER.error("Failed to send packet", e); }
-    }
-
-    private static void connectToRelay(Minecraft client, String serverAddress) {
-        if (client.player == null) return;
-        var playerUuid = client.player.getUUID();
-        relayClient.connect(serverAddress, playerUuid).thenAccept(success -> {
-            if (success && client.player != null) broadcastViaRelay(client);
-            else if (!success) Descriptive.LOGGER.warn("Failed to connect to relay");
-        });
-    }
-
-    private static void broadcastViaRelay(Minecraft client) {
-        if (client.player == null) return;
-        relayClient.broadcastCustomName(buildCustomNameData(client));
     }
 
     public static void updateCustomName() {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.getConnection() == null) return;
-        if (usingRelay) broadcastViaRelay(client);
-        else broadcastDirect(client);
+        if (client.player == null || client.getConnection() == null || !hasDirectNetwork(client)) return;
+        broadcastDirect(client);
     }
 
-    public static boolean isUsingRelay() { return usingRelay; }
+    public static boolean isUsingDirectNetwork() { return usingDirectNetwork; }
 }
