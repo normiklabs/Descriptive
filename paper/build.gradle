@@ -1,11 +1,15 @@
 plugins {
     id 'java'
     id 'io.github.goooler.shadow' version '8.1.8'
-    id 'xyz.jpenilla.run-paper' version '2.3.1'
+    id 'xyz.jpenilla.run-paper' version '3.1.0'
 }
 
-group = 'de.devknochen'
-version = '1.0.0'
+group = 'org.normik'
+version = project.mod_version
+
+base {
+    archivesName = 'descriptive-paper'
+}
 
 repositories {
     mavenCentral()
@@ -13,31 +17,26 @@ repositories {
         name = 'papermc-repo'
         url = 'https://repo.papermc.io/repository/maven-public/'
     }
-    maven {
-        name = 'packetevents-repo'
-        url = 'https://repo.codemc.io/repository/maven-releases/'
-    }
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT'
-    implementation 'com.github.retrooper:packetevents-spigot:2.11.2'
+    compileOnly 'io.papermc.paper:paper-api:26.2.build.+'
+    implementation project(':common')
 }
 
 shadowJar {
     archiveClassifier.set('')
 }
 
-tasks {
-    runServer {
-        minecraftVersion('1.21.1')
-    }
-    build {
-        dependsOn shadowJar
-    }
+tasks.named('runServer', xyz.jpenilla.runpaper.task.RunServer) {
+    version.set('26.2')
 }
 
-def targetJavaVersion = 21
+tasks.named('build') {
+    dependsOn shadowJar
+}
+
+def targetJavaVersion = 25
 java {
     def javaVersion = JavaVersion.toVersion(targetJavaVersion)
     sourceCompatibility = javaVersion
@@ -57,7 +56,7 @@ tasks.withType(JavaCompile).configureEach {
 processResources {
     def props = [version: version]
     inputs.properties props
-    filteringCharset 'UTF-8'
+    filteringCharset = 'UTF-8'
     filesMatching('plugin.yml') {
         expand props
     }
