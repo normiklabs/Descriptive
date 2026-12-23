@@ -72,22 +72,10 @@ Fine-tune how fast everything plays with the speed slider. Anywhere from a 0.1×
 
 **Here's how it works:**
 
-- **Server has Descriptive installed** — your styled name is shown to everyone automatically, no extra setup needed.
-- **Vanilla or unmodded server** — your name styling remains local to your client. Shared styling is transmitted only when the server supports Descriptive, including a Descriptive server on a LAN world.
+- **Server has Descriptive installed:** your styled name is shown to everyone automatically, no extra setup needed.
+- **Vanilla or unmodded server:** your name styling remains local to your client. Shared styling is transmitted only when the server supports Descriptive, including a LAN world.
 
 ---
-
-## 🛠️ Development builds
-
-The repository is a single Gradle build with four modules: `common`, `fabric`, `neoforge`, and `paper`. Shared protocol and configuration code lives in `common/src/main/java`; shared Minecraft client rendering code and resources live in `common/src/minecraft/java` and `common/src/minecraft/resources`, and are compiled into both mod-loader builds. Platform modules keep loader entrypoints and networking in their own packages: Fabric groups client and server adapters, NeoForge groups client, network, and server adapters, and Paper groups its plugin entrypoint, config, and network code.
-
-Build every artifact with:
-
-```sh
-./gradlew :common:build :fabric:build :neoforge:build :paper:build
-```
-
-The project targets Minecraft 26.4 and Java 25.
 
 ## 📥 Getting started
 
@@ -121,6 +109,6 @@ Reach out to us at contact@normik.org
 
 <div style="text-align: center;">
 
-*Enjoyed it? A ⭐ on GitHub or a ❤️ on Modrinth genuinely makes our day.*
+*Enjoyed it? A ⭐on GitHub or a ❤️on Modrinth genuinely makes our day.*
 
 </div>
